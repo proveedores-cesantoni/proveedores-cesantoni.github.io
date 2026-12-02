@@ -1,10 +1,10 @@
 /* Panel del equipo de Logística. */
-import { start, configured, friendly, CFG } from '../core/firebase.js?v=21';
-import { PASOS, pasosDe, DOCS, ESTADOS, REVISION, MOTIVOS, PAISES, CENTROAMERICA, INTERNACIONAL, SERVICIOS, ALERTAS, ACCEPT, TODA, AREAS, TIPOS_PROV, docLabel, requeridos, visible, aplica, valorTxt } from '../core/catalog.js?v=21';
-import * as E from '../core/equipo.js?v=21';
-import { TIPOS, vistaPrevia, mailConfigured } from '../core/mail.js?v=21';
-import { h, mount, icon, logos, tag, toast, busy, modal, field, select, fecha, fechaHora, dia, diasDesde, tamano, lista, plural, debounce, copy, b64ToBlob, saveBlob, fatal } from '../core/ui.js?v=21';
-import { portalUrl } from '../core/firebase.js?v=21';
+import { start, configured, friendly, CFG } from '../core/firebase.js?v=22';
+import { PASOS, pasosDe, DOCS, ESTADOS, REVISION, MOTIVOS, PAISES, CENTROAMERICA, INTERNACIONAL, SERVICIOS, ALERTAS, ACCEPT, TODA, AREAS, TIPOS_PROV, docLabel, requeridos, visible, aplica, valorTxt } from '../core/catalog.js?v=22';
+import * as E from '../core/equipo.js?v=22';
+import { TIPOS, vistaPrevia, mailConfigured } from '../core/mail.js?v=22';
+import { h, mount, icon, logos, tag, toast, busy, modal, field, select, fecha, fechaHora, dia, diasDesde, tamano, lista, plural, debounce, copy, b64ToBlob, saveBlob, fatal } from '../core/ui.js?v=22';
+import { portalUrl } from '../core/firebase.js?v=22';
 
 const root = document.getElementById('app');
 let yo = null, cache = { provs: null, correos: null };

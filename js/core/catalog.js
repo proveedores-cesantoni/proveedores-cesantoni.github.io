@@ -116,9 +116,9 @@ export const DOCS = [
   { k: 'bancaria', l: 'Carátula bancaria', regla: 'antiguedad', help: 'Estado de cuenta o carta bancaria; máximo 3 meses.' },
   { k: 'domicilio', l: 'Comprobante de domicilio', regla: 'antiguedad', help: 'Recibo o constancia; máximo 3 meses.' },
   { k: 'poliza', l: 'Póliza de seguro', regla: 'vigencia', help: 'Debe estar vigente.' },
-  { k: 'autotransporte', l: 'Permiso de autotransporte', regla: 'vigencia', help: 'Permiso SICT o equivalente vigente.', aplica: (d) => !es3PL(d), cuando: 'si tienes unidades propias' },
+  { k: 'autotransporte', l: 'Permiso de autotransporte', regla: 'vigencia', help: 'Permiso SICT o equivalente vigente.', aplica: (d) => conTransporte(d || {}), cuando: 'si transportas con unidades propias' },
   { k: 'permisos_red', l: 'Permisos de autotransporte de tu red', regla: 'vigencia', help: 'Solo 3PL: permisos SICT vigentes de los transportistas con los que trabajas (puedes juntarlos en un PDF).', aplica: es3PL, cuando: 'si eres 3PL sin unidades propias' },
-  { k: 'internacional', l: 'Permiso de operación internacional', regla: 'vigencia', help: 'Solo si operas en Centroamérica, Estados Unidos o Canadá.', aplica: (d) => !!((d || {}).centroamerica || []).length, cuando: 'si operas fuera de México' }
+  { k: 'internacional', l: 'Permiso de operación internacional', regla: 'vigencia', help: 'Solo si transportas a Centroamérica, Estados Unidos o Canadá.', aplica: (d) => (conTransporte(d || {}) || es3PL(d)) && !!((d || {}).centroamerica || []).length, cuando: 'si transportas fuera de México' }
 ];
 export const docLabel = (k) => (DOCS.find((d) => d.k === k) || { l: k }).l;
 export const requeridos = (datos) => DOCS.filter((d) => !d.aplica || d.aplica(datos || {})).map((d) => d.k);
