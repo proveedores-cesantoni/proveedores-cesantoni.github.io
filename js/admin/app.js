@@ -1,10 +1,10 @@
 /* Panel del equipo de Logística. */
-import { start, configured, friendly, CFG } from '../core/firebase.js?v=20';
-import { PASOS, pasosDe, DOCS, ESTADOS, REVISION, MOTIVOS, PAISES, CENTROAMERICA, SERVICIOS, ALERTAS, ACCEPT, TODA, AREAS, TIPOS_PROV, docLabel, requeridos, visible, aplica, valorTxt } from '../core/catalog.js?v=20';
-import * as E from '../core/equipo.js?v=20';
-import { TIPOS, vistaPrevia, mailConfigured } from '../core/mail.js?v=20';
-import { h, mount, icon, logos, tag, toast, busy, modal, field, select, fecha, fechaHora, dia, diasDesde, tamano, lista, plural, debounce, copy, b64ToBlob, saveBlob, fatal } from '../core/ui.js?v=20';
-import { portalUrl } from '../core/firebase.js?v=20';
+import { start, configured, friendly, CFG } from '../core/firebase.js?v=21';
+import { PASOS, pasosDe, DOCS, ESTADOS, REVISION, MOTIVOS, PAISES, CENTROAMERICA, INTERNACIONAL, SERVICIOS, ALERTAS, ACCEPT, TODA, AREAS, TIPOS_PROV, docLabel, requeridos, visible, aplica, valorTxt } from '../core/catalog.js?v=21';
+import * as E from '../core/equipo.js?v=21';
+import { TIPOS, vistaPrevia, mailConfigured } from '../core/mail.js?v=21';
+import { h, mount, icon, logos, tag, toast, busy, modal, field, select, fecha, fechaHora, dia, diasDesde, tamano, lista, plural, debounce, copy, b64ToBlob, saveBlob, fatal } from '../core/ui.js?v=21';
+import { portalUrl } from '../core/firebase.js?v=21';
 
 const root = document.getElementById('app');
 let yo = null, cache = { provs: null, correos: null };
@@ -206,7 +206,7 @@ async function listado(params) {
   const cont = h('div');
   const q = h('input', { class: 'input', id: 'f-q', type: 'search', placeholder: 'Folio, empresa, RFC, contacto o correo', value: f.q });
   const pais = select([['', 'Todos los países'], ...PAISES.map((p) => [p, p])], '', { id: 'f-pais' });
-  const cob = select([['', 'Cualquier cobertura'], ['nacional', 'Solo México'], ['centroamerica', 'Con Centroamérica'], ...CENTROAMERICA.map((p) => [p, 'Centroamérica: ' + p])], '', { id: 'f-cob' });
+  const cob = select([['', 'Cualquier cobertura'], ['nacional', 'Solo México'], ['centroamerica', 'Con cobertura internacional'], ...INTERNACIONAL.map((p) => [p, 'Internacional: ' + p])], '', { id: 'f-cob' });
   const serv = select([['', 'Todos los servicios'], ...SERVICIOS.map((s) => [s, s])], '', { id: 'f-serv' });
   const tipo = select([['', 'Todos'], ['actual', 'Proveedores actuales'], ['nuevo', 'Altas nuevas']], f.tipo, { id: 'f-tipo' });
   const orden = select([['reciente', 'Actividad reciente'], ['empresa', 'Empresa A–Z'], ['inicio', 'Fecha de inicio'], ['envio', 'Fecha de envío']], 'reciente', { id: 'f-orden' });
@@ -255,7 +255,7 @@ async function listado(params) {
               h('div', { class: 'cell-sub' }, rd.entregados + ' de ' + rd.req + (rd.aprobados ? ' · ' + rd.aprobados + ' aprobados' : ''))),
             h('td', null, p.contacto, h('div', { class: 'cell-sub' }, p.correo), h('div', { class: 'cell-sub' }, p.telefono)),
             h('td', null, p.pais, h('div', { class: 'cell-sub' }, (d.cobertura || [])[0] === TODA ? 'Toda la República' : plural((d.cobertura || []).length, 'estado', 'estados')),
-              (d.centroamerica || []).length ? h('div', { class: 'cell-sub' }, 'CA: ' + d.centroamerica.join(', ')) : null),
+              (d.centroamerica || []).length ? h('div', { class: 'cell-sub' }, 'Intl.: ' + d.centroamerica.join(', ')) : null),
             h('td', null, p.responsable || h('span', { class: 'muted' }, 'Sin asignar')),
             h('td', null, fecha(p.actualizado_en)),
             esAdmin() ? h('td', null, botonBorrarProveedor(p, () => ruta())) : null);
@@ -288,12 +288,12 @@ function bloquesDatos(ps, d) {
   });
   return out.filter((b) => b.items.length);
 }
-const EXTRA_CSV = PASOS.find((x) => x.id === 'operacion').campos.filter((c) => c.t !== 'sec' && /^(fw|alm|man)_/.test(c.k));
+const EXTRA_CSV = PASOS.find((x) => x.id === 'operacion').campos.filter((c) => c.t !== 'sec' && /^(fw|alm|man|red)_/.test(c.k));
 
 function exportarCsv(provs) {
   const cols = ['Folio', 'Tipo', 'Estado', 'Resultado', 'Razón social', 'Nombre comercial', 'RFC', 'País', 'Contacto', 'Puesto', 'Correo', 'Teléfono', 'Domicilio', 'Ciudad', 'Estado (domicilio)', 'CP',
-    'Servicios', 'Destinos (disponibilidad y regreso)', 'Centroamérica', 'Tipos de unidad', 'Número de unidades', 'Monitoreo', 'GPS', 'Documentos entregados', 'Documentos aprobados', 'Responsable',
-    'Notas internas', 'Inicio', 'Envío', 'Actualización', 'Más contactos', ...EXTRA_CSV.map((c) => (c.k.startsWith('fw_') ? 'Forwarder: ' : c.k.startsWith('alm_') ? 'Almacenes: ' : 'Maniobras: ') + c.l)];
+    'Servicios', 'Destinos (disponibilidad y regreso)', 'Cobertura internacional', 'Tipos de unidad', 'Número de unidades', 'Monitoreo', 'GPS', 'Documentos entregados', 'Documentos aprobados', 'Responsable',
+    'Notas internas', 'Inicio', 'Envío', 'Actualización', 'Más contactos', ...EXTRA_CSV.map((c) => (c.k.startsWith('fw_') ? 'Forwarder: ' : c.k.startsWith('alm_') ? 'Almacenes: ' : c.k.startsWith('red_') ? 'Red 3PL: ' : 'Maniobras: ') + c.l)];
   const cel = (v) => { let s = String(v === null || v === undefined ? '' : v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
   const filas = provs.map((p) => { const d = p.datos || {}, r = E.resumenDocs(p);
     return [p.folio, TIPOS_PROV[p.tipo === 'actual' ? 'actual' : 'nuevo'], (ESTADOS[p.estado] || {}).l, p.resultado, p.razon_social, d.nombre_comercial, d.rfc, p.pais, p.contacto, d.puesto, p.correo, p.telefono,

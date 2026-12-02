@@ -4,19 +4,25 @@ export const ACCEPT = { 'application/pdf': 'PDF', 'image/jpeg': 'JPG', 'image/pn
 export const ACCEPT_ATTR = '.pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp';
 
 export const CENTROAMERICA = ['Belice', 'Guatemala', 'El Salvador', 'Honduras', 'Nicaragua', 'Costa Rica', 'Panamá'];
-export const PAISES = ['México', ...CENTROAMERICA];
+export const NORTEAMERICA = ['Estados Unidos', 'Canadá'];
+/* Cobertura internacional: Centroamérica y, para cross-border, Estados Unidos y Canadá. */
+export const INTERNACIONAL = [...CENTROAMERICA, ...NORTEAMERICA];
+export const PAISES = ['México', ...INTERNACIONAL];
 export const TODA = 'Toda la República';
 export const ESTADOS_MX = ['Aguascalientes', 'Baja California', 'Baja California Sur', 'Campeche', 'Chiapas', 'Chihuahua', 'Ciudad de México',
   'Coahuila', 'Colima', 'Durango', 'Estado de México', 'Guanajuato', 'Guerrero', 'Hidalgo', 'Jalisco', 'Michoacán', 'Morelos', 'Nayarit',
   'Nuevo León', 'Oaxaca', 'Puebla', 'Querétaro', 'Quintana Roo', 'San Luis Potosí', 'Sinaloa', 'Sonora', 'Tabasco', 'Tamaulipas', 'Tlaxcala',
   'Veracruz', 'Yucatán', 'Zacatecas'];
 export const SERVICIOS = ['Transporte nacional (carga completa)', 'Carga consolidada', 'Última milla y reparto local', 'Transporte a Centroamérica',
-  'Importación y exportación', 'Forwarder (agente de carga internacional)', 'Almacenes y bodegas', 'Maniobras de carga y descarga'];
-export const SRV = { forwarder: SERVICIOS[5], almacen: SERVICIOS[6], maniobras: SERVICIOS[7] };
-const TRANSPORTE = SERVICIOS.slice(0, 5);
+  'Importación y exportación', 'Forwarder (agente de carga internacional)', 'Almacenes y bodegas', 'Maniobras de carga y descarga',
+  'Cross-border México – Estados Unidos / Canadá', '3PL / intermediario (sin unidades propias)'];
+export const SRV = { forwarder: SERVICIOS[5], almacen: SERVICIOS[6], maniobras: SERVICIOS[7], crossborder: SERVICIOS[8], tpl: SERVICIOS[9] };
+const TRANSPORTE = [...SERVICIOS.slice(0, 5), SERVICIOS[8]];
 const tiene = (d, s) => (d.servicios || []).includes(s);
 /* Los datos de unidades se piden si aún no elige servicios o si ofrece transporte. */
-const conTransporte = (d) => !(d.servicios || []).length || (d.servicios || []).some((s) => TRANSPORTE.includes(s));
+/* Un 3PL no tiene unidades propias: en lugar de su flota se le pregunta por su red de transportistas. */
+export const es3PL = (d) => tiene(d || {}, SRV.tpl);
+const conTransporte = (d) => !es3PL(d) && (!(d.servicios || []).length || (d.servicios || []).some((s) => TRANSPORTE.includes(s)));
 const esForwarder = (d) => tiene(d, SRV.forwarder), conAlmacen = (d) => tiene(d, SRV.almacen), conManiobras = (d) => tiene(d, SRV.maniobras);
 export const AREAS = ['Dirección', 'Comercial / Ventas', 'Tráfico / Operaciones', 'Monitoreo', 'Facturación', 'Cobranza', 'Seguridad', 'Otra'];
 /* Origen del registro: alta nueva (portal) o proveedor con el que ya se trabaja (liga del directorio). */
@@ -49,12 +55,19 @@ export const PASOS = [
     { k: 'servicios', l: 'Tipo de servicio', t: 'multi', req: true, op: SERVICIOS, help: 'Marca todos los que ofreces. Según lo que elijas te pediremos los datos de flota, forwarder, almacenes o maniobras.' },
     { k: 'cobertura', l: 'Destinos con disponibilidad y regreso', t: 'multi', req: true, op: ESTADOS_MX,
       help: 'Marca cada estado al que viajas y del que tienes regreso. No se acepta «Toda la República»: selecciona los destinos uno por uno.' },
-    { k: 'centroamerica', l: 'Cobertura en Centroamérica', t: 'multi', op: CENTROAMERICA, help: 'Déjalo vacío si operas solo en México. Si marcas algún país se pedirá el permiso internacional.' },
+    { k: 'centroamerica', l: 'Cobertura internacional', t: 'multi', op: INTERNACIONAL,
+      help: 'Déjalo vacío si operas solo en México. Marca los países de Centroamérica, Estados Unidos o Canadá a los que llegas; se pedirá el permiso de operación internacional.' },
     { k: 'sec_transporte', t: 'sec', l: 'Flota y monitoreo', s: 'Unidades de transporte', icon: 'truck', si: conTransporte },
     { k: 'unidades', l: 'Tipos de unidad', t: 'multi', req: true, op: UNIDADES, si: conTransporte },
     { k: 'num_unidades', l: 'Número de unidades', t: 'number', req: true, min: 1, max: 100000, si: conTransporte },
     { k: 'monitoreo', l: 'Monitoreo de unidades', t: 'radio', req: true, op: ['24/7', 'Intermitente'], si: conTransporte },
     { k: 'gps', l: '¿Tus unidades tienen GPS?', t: 'radio', req: true, op: ['Sí', 'No'], si: conTransporte },
+
+    { k: 'sec_red', t: 'sec', l: 'Red de transportistas', s: '3PL: transportistas con los que operas', icon: 'users', si: es3PL },
+    { k: 'red_transportistas', l: 'Número de transportistas en tu red', t: 'number', req: true, min: 1, max: 100000, si: es3PL },
+    { k: 'red_unidades', l: 'Tipos de unidad que maneja tu red', t: 'multi', req: true, op: UNIDADES, si: es3PL },
+    { k: 'red_monitoreo', l: 'Monitoreo de los viajes', t: 'radio', req: true, op: ['24/7', 'Intermitente'], si: es3PL },
+    { k: 'red_gps', l: '¿Las unidades de tu red tienen GPS?', t: 'radio', req: true, op: ['Sí', 'No', 'Algunas'], si: es3PL },
 
     { k: 'sec_forwarder', t: 'sec', l: 'Forwarder', s: 'Agente de carga internacional', icon: 'globe', si: esForwarder },
     { k: 'fw_modalidades', l: 'Modalidades', t: 'multi', req: true, op: ['Marítimo', 'Aéreo', 'Terrestre', 'Ferroviario', 'Multimodal'], si: esForwarder },
@@ -103,11 +116,12 @@ export const DOCS = [
   { k: 'bancaria', l: 'Carátula bancaria', regla: 'antiguedad', help: 'Estado de cuenta o carta bancaria; máximo 3 meses.' },
   { k: 'domicilio', l: 'Comprobante de domicilio', regla: 'antiguedad', help: 'Recibo o constancia; máximo 3 meses.' },
   { k: 'poliza', l: 'Póliza de seguro', regla: 'vigencia', help: 'Debe estar vigente.' },
-  { k: 'autotransporte', l: 'Permiso de autotransporte', regla: 'vigencia', help: 'Permiso SICT o equivalente vigente.' },
-  { k: 'internacional', l: 'Permiso de operación internacional', regla: 'vigencia', condicional: true, help: 'Solo si operas en Centroamérica.' }
+  { k: 'autotransporte', l: 'Permiso de autotransporte', regla: 'vigencia', help: 'Permiso SICT o equivalente vigente.', aplica: (d) => !es3PL(d), cuando: 'si tienes unidades propias' },
+  { k: 'permisos_red', l: 'Permisos de autotransporte de tu red', regla: 'vigencia', help: 'Solo 3PL: permisos SICT vigentes de los transportistas con los que trabajas (puedes juntarlos en un PDF).', aplica: es3PL, cuando: 'si eres 3PL sin unidades propias' },
+  { k: 'internacional', l: 'Permiso de operación internacional', regla: 'vigencia', help: 'Solo si operas en Centroamérica, Estados Unidos o Canadá.', aplica: (d) => !!((d || {}).centroamerica || []).length, cuando: 'si operas fuera de México' }
 ];
 export const docLabel = (k) => (DOCS.find((d) => d.k === k) || { l: k }).l;
-export const requeridos = (datos) => DOCS.filter((d) => !d.condicional || (datos.centroamerica || []).length).map((d) => d.k);
+export const requeridos = (datos) => DOCS.filter((d) => !d.aplica || d.aplica(datos || {})).map((d) => d.k);
 
 export const ESTADOS = {
   captura: { l: 'En captura', tag: '' },

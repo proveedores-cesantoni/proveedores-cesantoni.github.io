@@ -1,9 +1,9 @@
 /* Portal del proveedor. */
-import { start, configured, friendly, AppError } from '../core/firebase.js?v=20';
-import { PASOS, pasosDe, DOCS, ACCEPT, ACCEPT_ATTR, MAX_MB, ESTADOS, REVISION, CENTROAMERICA, TODA, AREAS, requeridos, validar, visible, aplica, valorTxt } from '../core/catalog.js?v=20';
-import * as P from '../core/proveedor.js?v=20';
-import { h, mount, icon, logos, tag, toast, busy, modal, fecha, fechaHora, hora, tamano, plural, debounce, copy, fileToB64, comprimirImagen, b64ToBlob, saveBlob, fatal } from '../core/ui.js?v=20';
-import { fb, auth, db, COL, ref, col, getAll } from '../core/firebase.js?v=20';
+import { start, configured, friendly, AppError } from '../core/firebase.js?v=21';
+import { PASOS, pasosDe, DOCS, ACCEPT, ACCEPT_ATTR, MAX_MB, ESTADOS, REVISION, CENTROAMERICA, TODA, AREAS, requeridos, validar, visible, aplica, valorTxt } from '../core/catalog.js?v=21';
+import * as P from '../core/proveedor.js?v=21';
+import { h, mount, icon, logos, tag, toast, busy, modal, fecha, fechaHora, hora, tamano, plural, debounce, copy, fileToB64, comprimirImagen, b64ToBlob, saveBlob, fatal } from '../core/ui.js?v=21';
+import { fb, auth, db, COL, ref, col, getAll } from '../core/firebase.js?v=21';
 
 const root = document.getElementById('app');
 /* Pasos según el tipo: el proveedor actual (liga del directorio) no captura «Operación». */
@@ -13,7 +13,10 @@ const PASO_ICON = { contacto: 'user', empresa: 'building', operacion: 'truck', d
 const TITULO_ICON = PASO_ICON;
 /* Íconos de las opciones de selección. */
 const OPC_ICON = {
-  servicios: ['truck', 'boxes', 'pin', 'globe', 'swap', 'send', 'warehouse', 'layers'],
+  servicios: ['truck', 'boxes', 'pin', 'globe', 'swap', 'send', 'warehouse', 'layers', 'flag', 'users'],
+  red_unidades: ['truck', 'truck', 'layers', 'truck', 'truck', 'truck', 'layers'],
+  red_monitoreo: ['radar', 'clock'],
+  red_gps: ['sat', 'x', 'sat'],
   unidades: ['truck', 'truck', 'layers', 'truck', 'truck', 'truck', 'layers'],
   monitoreo: ['radar', 'clock'],
   gps: ['sat', 'x'],
@@ -80,7 +83,7 @@ function enfocar(el) { const t = el || root.querySelector('h1'); if (t) { t.setA
 /* ------------------------------------------------------------ portada */
 function portada() {
   actual = 'inicio'; barraSuperior();
-  const req = DOCS.map((d) => h('li', null, h('span', null, d.l, d.condicional ? h('span', { class: 'muted' }, ' · si operas en Centroamérica') : null),
+  const req = DOCS.map((d) => h('li', null, h('span', null, d.l, d.cuando ? h('span', { class: 'muted' }, ' · ' + d.cuando) : null),
     tag(d.regla === 'antiguedad' ? 'accent' : 'info', d.regla === 'antiguedad' ? 'Máx. 3 meses' : 'Vigente')));
   mount(root, h('div', { class: 'portal-hero' },
     h('section', null,
@@ -96,7 +99,7 @@ function portada() {
       condiciones(),
       h('div', { class: 'card card-pad' }, h('h2', { style: { fontSize: '16px', marginBottom: '12px' } }, 'Documentos que te pediremos'),
         h('ul', { class: 'doclist' }, req),
-        h('p', { class: 'small muted', style: { margin: '12px 0 0' } }, 'PDF, JPG, PNG o WEBP de hasta ' + MAX_MB + ' MB. Operación nacional y cobertura en Centroamérica: ' + CENTROAMERICA.join(', ') + '.'))),
+        h('p', { class: 'small muted', style: { margin: '12px 0 0' } }, 'PDF, JPG, PNG o WEBP de hasta ' + MAX_MB + ' MB. Operación nacional, Centroamérica (' + CENTROAMERICA.join(', ') + ') y cross-border con Estados Unidos y Canadá.'))),
     h('aside', { class: 'access' }, accesos())));
   enfocar();
 }
