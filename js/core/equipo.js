@@ -1,8 +1,8 @@
 /* Operaciones del equipo interno (panel). Las reglas de Firestore limitan todo al personal activo. */
-import { fb, auth, db, CFG, COL, ref, col, getOne, getAll, where, now, newId, emulate, portalUrl, panelUrl, AppError } from './firebase.js?v=22';
-import { DOCS, ESTADOS, REVISION, ALERTAS, docLabel, requeridos, emailOk } from './catalog.js?v=22';
-import { enviar as enviarCorreo, reintentar as reintentarCorreo } from './mail.js?v=22';
-import { diasDesde, diasHasta } from './ui.js?v=22';
+import { fb, auth, db, CFG, COL, ref, col, getOne, getAll, where, now, newId, emulate, portalUrl, panelUrl, AppError } from './firebase.js?v=23';
+import { DOCS, ESTADOS, REVISION, ALERTAS, docLabel, requeridos, emailOk } from './catalog.js?v=23';
+import { enviar as enviarCorreo, reintentar as reintentarCorreo, enlaceClave } from './mail.js?v=23';
+import { diasDesde, diasHasta } from './ui.js?v=23';
 
 const claveOk = (p) => String(p).length >= 10 && /[A-Za-z]/.test(p) && /\d/.test(p);
 const CLAVE_MSG = 'La contraseña debe tener al menos 10 caracteres, con letras y números.';
@@ -51,8 +51,9 @@ export async function entrar(correo, clave) {
 
 export async function recuperar(correo) {
   correo = String(correo || '').trim().toLowerCase();
-  if (emailOk(correo)) { try { await fb.sendPasswordResetEmail(auth, correo, { url: panelUrl() }); } catch (e) { /* respuesta genérica */ } }
-  return 'Si el correo tiene acceso al panel, recibirá un enlace para crear una nueva contraseña.';
+  if (!emailOk(correo)) return 'Escribe tu correo completo.';
+  const aviso = await enlaceClave(correo, 'proveedores-panel', panelUrl());
+  return 'Si el correo tiene acceso al panel, recibirá un enlace para crear una nueva contraseña. ' + aviso;
 }
 
 export async function cambiarClave(actual, nueva) {
@@ -298,7 +299,7 @@ export async function crearUsuario({ nombre, correo, rol, clave }) {
 export async function editarUsuario(u, { nombre, rol, activo, restablecer }) {
   if (u.id === auth.currentUser.uid && (!activo || rol !== 'admin')) throw new AppError('No puedes desactivarte ni quitarte el rol de administrador.', 409);
   await fb.updateDoc(ref(COL.admins, u.id), { nombre: String(nombre || u.nombre).trim(), rol: rol === 'admin' ? 'admin' : 'revisor', activo: !!activo });
-  if (restablecer) await fb.sendPasswordResetEmail(auth, u.correo);
+  if (restablecer) await enlaceClave(String(u.correo).toLowerCase(), 'proveedores-panel', panelUrl());
 }
 
 export async function respaldo() {

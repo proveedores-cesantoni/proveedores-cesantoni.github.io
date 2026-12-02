@@ -1,7 +1,7 @@
 /* Operaciones del proveedor sobre Firebase. La seguridad real la imponen las reglas de Firestore. */
-import { fb, auth, db, COL, ref, col, getOne, getAll, now, newId, randomChars, sha256, portalUrl, panelUrl, AppError } from './firebase.js?v=22';
-import { PASOS, pasosDe, CAMPOS, DOCS, ACCEPT, MAX_MB, ESTADOS, docLabel, requeridos, validar, normalizar } from './catalog.js?v=22';
-import { enviar as enviarCorreo, destinatarios } from './mail.js?v=22';
+import { fb, auth, db, COL, ref, col, getOne, getAll, now, newId, randomChars, sha256, portalUrl, panelUrl, AppError } from './firebase.js?v=23';
+import { PASOS, pasosDe, CAMPOS, DOCS, ACCEPT, MAX_MB, ESTADOS, docLabel, requeridos, validar, normalizar } from './catalog.js?v=23';
+import { enviar as enviarCorreo, destinatarios, enlaceClave } from './mail.js?v=23';
 
 const CHUNK = 700000;
 const nuevaClaveTxt = () => { const c = randomChars(8, 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'); return c.slice(0, 4) + '-' + c.slice(4); };
@@ -143,11 +143,9 @@ export async function entrar(folio, clave) {
 export async function recuperar(folio, correo) {
   folio = normalizarFolio(folio); correo = String(correo || '').trim().toLowerCase();
   const f = FOLIO_RE.test(folio) ? await getOne(ref(COL.folios, folio)) : null;
-  if (f && f.correo === correo) {
-    try { await fb.sendPasswordResetEmail(auth, correo, { url: portalUrl() }); }
-    catch (e) { await fb.sendPasswordResetEmail(auth, correo).catch(() => null); }
-  }
-  return 'Si el folio y el correo coinciden, te enviamos un correo para crear una nueva clave.';
+  let aviso = '';
+  if (f && f.correo === correo) aviso = ' ' + await enlaceClave(correo, 'proveedores-portal', portalUrl());
+  return 'Si el folio y el correo coinciden, te enviamos un correo para crear una nueva clave.' + aviso;
 }
 
 export async function guardar(prov, cambios, paso) {

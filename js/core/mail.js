@@ -3,8 +3,8 @@
  *  - «interno»: tarjeta de alerta para el equipo de CESANTONI.
  * Cada intento queda en la bitácora pv_correos (sin guardar claves de acceso).
  */
-import { fb, auth, CFG, COL, ref, col, getAll, now, newId, sha256, baseUrl } from './firebase.js?v=22';
-import { emailOk } from './catalog.js?v=22';
+import { fb, auth, CFG, COL, ref, col, getAll, now, newId, sha256, baseUrl } from './firebase.js?v=23';
+import { emailOk } from './catalog.js?v=23';
 
 const gmailConfigured = () => !!(CFG.correo && /^https:\/\//.test(CFG.correo.url || ''));
 const emailjsConfigured = () => !!(CFG.emailjs && CFG.emailjs.publicKey && CFG.emailjs.serviceId && CFG.emailjs.templateId);
@@ -67,6 +67,25 @@ function texto(c) {
   if (c.boton) l.push('', c.boton.texto + ': ' + c.boton.url);
   if (c.nota) l.push('', c.nota);
   return l.filter((x, i) => x !== '' || i > 1).join('\n');
+}
+
+/* Enlace para crear una nueva clave o contraseña. Primero por Gmail: el Apps Script genera el enlace oficial de Firebase
+   y lo manda como los demás correos (los servidores de correo de empresa bloquean a noreply@…firebaseapp.com).
+   Si el script no responde, lo manda Firebase. Devuelve de quién llega, para avisarlo en pantalla. */
+export async function enlaceClave(correo, ambito, url) {
+  if (gmailConfigured()) {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 25000);
+    try {
+      const r = await fetch(CFG.correo.url, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ accion: 'restablecer', correo, ambito }) });
+      const j = await r.json().catch(() => ({}));
+      if (j.ok === true) return 'Llega de «CESANTONI Logística». Si no lo ves, revisa «Correo no deseado».';
+    } catch (e) { /* sigue con Firebase */ } finally { clearTimeout(t); }
+  }
+  auth.languageCode = 'es';
+  try { await fb.sendPasswordResetEmail(auth, correo, { url }); }
+  catch (e) { if (e.code !== 'auth/user-not-found') await fb.sendPasswordResetEmail(auth, correo).catch(() => null); }
+  return 'Revisa también «Correo no deseado»: lo envía noreply@proveedores-cesantoni.firebaseapp.com.';
 }
 
 /* Gmail por Apps Script (principal, ~100 destinatarios al día). */
