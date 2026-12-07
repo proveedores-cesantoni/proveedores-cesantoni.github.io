@@ -1,7 +1,7 @@
 /* Operaciones del proveedor sobre Firebase. La seguridad real la imponen las reglas de Firestore. */
-import { fb, auth, db, COL, ref, col, getOne, getAll, now, newId, randomChars, sha256, portalUrl, panelUrl, AppError } from './firebase.js?v=23';
-import { PASOS, pasosDe, CAMPOS, DOCS, ACCEPT, MAX_MB, ESTADOS, docLabel, requeridos, validar, normalizar } from './catalog.js?v=23';
-import { enviar as enviarCorreo, destinatarios, enlaceClave } from './mail.js?v=23';
+import { fb, auth, db, COL, ref, col, getOne, getAll, now, newId, randomChars, sha256, portalUrl, panelUrl, AppError } from './firebase.js?v=24';
+import { PASOS, pasosDe, CAMPOS, DOCS, ACCEPT, MAX_MB, ESTADOS, docLabel, requeridos, validar, normalizar } from './catalog.js?v=24';
+import { enviar as enviarCorreo, destinatarios, enlaceClave } from './mail.js?v=24';
 
 const CHUNK = 700000;
 const nuevaClaveTxt = () => { const c = randomChars(8, 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'); return c.slice(0, 4) + '-' + c.slice(4); };
@@ -132,8 +132,16 @@ export async function entrar(folio, clave) {
   const tecleada = String(clave || '').trim();
   const f = FOLIO_RE.test(folio) ? await getOne(ref(COL.folios, folio)) : null;
   if (!f || !tecleada) throw new AppError('Folio o clave incorrectos.', 401);
-  try { await fb.signInWithEmailAndPassword(auth, f.correo, /^[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/.test(tecleada) ? tecleada.toUpperCase() : tecleada); }
-  catch (e) { if (e.code === 'auth/too-many-requests') throw e; throw new AppError('Folio o clave incorrectos.', 401); }
+  /* Primero tal cual (una clave nueva respeta mayúsculas y minúsculas); si no coincide y tiene la forma de la clave
+     automática (XXXX-XXXX, siempre en mayúsculas), se intenta en mayúsculas. */
+  const intentar = (c) => fb.signInWithEmailAndPassword(auth, f.correo, c);
+  try {
+    try { await intentar(tecleada); }
+    catch (e) {
+      if (!/^[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/.test(tecleada) || tecleada.toUpperCase() === tecleada || e.code === 'auth/too-many-requests') throw e;
+      await intentar(tecleada.toUpperCase());
+    }
+  } catch (e) { if (e.code === 'auth/too-many-requests') throw e; throw new AppError('Folio o clave incorrectos. Si creaste una clave nueva, escríbela tal cual (respeta mayúsculas y minúsculas).', 401); }
   const prov = await sesion();
   if (!prov) throw new AppError('No encontramos el registro de este folio.', 404);
   await historial(prov.id, 'acceso', 'Ingreso con folio y clave.', prov.correo).catch(() => null);
