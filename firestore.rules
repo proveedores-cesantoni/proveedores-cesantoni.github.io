@@ -180,6 +180,10 @@ service cloud.firestore {
       allow get: if signedIn();
       allow create, update: if smAdmin() || (signedIn() && smInicioNuevo());
     }
+    // Avisos por WhatsApp (CallMeBot): teléfonos y claves. Solo el administrador; el Apps Script la lee con la cuenta dueña.
+    match /sm_config/whatsapp {
+      allow get, create, update: if smAdmin();
+    }
     // Catálogos editables por el administrador (áreas, qué envías, tipos de movimiento). El formulario los lee sin cuenta.
     match /sm_config/catalogos {
       allow get: if true;
